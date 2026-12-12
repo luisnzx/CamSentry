@@ -1,7 +1,7 @@
 {
   "name": "camsentry",
   "version": "1.0.2",
-  "description": "Local-first smart motion & zone camera sentry with zero cloud fees and instant Telegram/Discord alerts.",
+  "description": "Local Windows camera monitoring with motion detection, recordings and alerts.",
   "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
@@ -34,7 +34,7 @@
     "privacy",
     "electron"
   ],
-  "license": "MIT",
+  "license": "UNLICENSED",
   "devDependencies": {
     "electron": "^35.1.5",
     "electron-builder": "^26.0.12"

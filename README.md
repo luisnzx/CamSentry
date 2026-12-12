@@ -1,33 +1,21 @@
-<p align="center">
-  <img src="assets/logo.png" alt="CamSentry" width="220" />
-</p>
-
 # CamSentry
 
-100% local smart motion & zone camera sentry for Windows — no cloud, no subscriptions.
+CamSentry sirve para vigilar una habitación desde Windows sin enviar el vídeo a la nube. Puedes usar una cámara conectada o un archivo de vídeo. Las capturas, los clips y los ajustes se guardan en el propio equipo.
 
-## Features
-- **Local Motion Detection:** Adaptive background model that ignores slow lighting changes while tracking real motion with bounding boxes.
-- **Interactive Watch & Exclusion Zones:** Click-drag on the live feed to watch only a doorway (`+ Watch`) or mask windows/streets (`+ Ignore`).
-- **Multiple Video Sources:** USB Webcams, local MP4/WebM video files, or built-in test simulator.
-- **Automatic Local Recording:** Saves PNG snapshots and WebM clips locally with an integrated timeline & video player.
-- **Instant Telegram & Discord Alerts:** Sends captured snapshots directly to your Telegram Bot or Discord Webhook.
-- **Bilingual UI (ES / EN)** & System Tray Arm/Disarm control.
+La aplicación detecta cambios en la imagen, permite marcar zonas que quieres vigilar o ignorar y guarda un evento cuando hay movimiento. También puedes configurar avisos por Telegram o Discord.
 
-## Windows executable
-Download the latest [`CamSentry` Windows executable](https://github.com/luisnzx/CamSentry/releases/latest) and double-click it. No Node.js or terminal commands are needed to run the portable app.
+## Descargar
 
-## Simulation footage
-The built-in test feed uses "Simple living room setup with a man walking across the wooden floor" by Cup of Couple via [Pexels](https://www.pexels.com/video/man-walking-in-the-living-room-6632874/), under the [Pexels License](https://www.pexels.com/license/).
+La versión actual para Windows está disponible en GitHub en esta dirección: https://github.com/luisnzx/CamSentry/releases/latest. Descarga el ejecutable y ábrelo con doble clic. No hace falta instalar Node.js.
 
-## Run
-```powershell
-npm install
-npm start
-```
+## Probar la detección
 
-## Build & Test
-```powershell
-npm test
-npm run build
-```
+El simulador reproduce un vídeo local de una persona caminando por una sala. Al armar la vigilancia, ese vídeo pasa por el mismo detector que una cámara o un archivo elegido por ti. No necesita conexión a internet.
+
+## Derechos de uso
+
+El repositorio es público para que puedas revisar el proyecto. Eso no significa que el código tenga una licencia libre. Puedes ejecutar una versión sin modificar para evaluación personal y sin fines comerciales. No está permitido copiar, modificar, redistribuir, vender ni incorporar el código o el diseño a otro producto sin autorización escrita. La licencia completa está en el archivo LICENSE.
+
+## Créditos
+
+El vídeo de prueba es de Cup of Couple y está publicado en Pexels. Consulta sus condiciones de uso aquí: https://www.pexels.com/license/.
