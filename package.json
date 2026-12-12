@@ -1,6 +1,6 @@
 {
   "name": "camsentry",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Local-first smart motion & zone camera sentry with zero cloud fees and instant Telegram/Discord alerts.",
   "main": "src/main/main.js",
   "scripts": {

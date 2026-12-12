@@ -17,6 +17,9 @@
 ## Windows executable
 Download the latest [`CamSentry` Windows executable](https://github.com/luisnzx/CamSentry/releases/latest) and double-click it. No Node.js or terminal commands are needed to run the portable app.
 
+## Simulation footage
+The built-in test feed uses "Simple living room setup with a man walking across the wooden floor" by Cup of Couple via [Pexels](https://www.pexels.com/video/man-walking-in-the-living-room-6632874/), under the [Pexels License](https://www.pexels.com/license/).
+
 ## Run
 ```powershell
 npm install
