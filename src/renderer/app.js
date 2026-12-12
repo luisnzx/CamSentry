@@ -273,24 +273,188 @@ async function startSource(val) {
 
 function drawSimulatedRoom(ctx, w, h) {
   simTick += 0.03;
-  ctx.fillStyle = '#141412';
+  const wall = ctx.createLinearGradient(0, 0, w, h);
+  wall.addColorStop(0, '#242522');
+  wall.addColorStop(0.52, '#32332f');
+  wall.addColorStop(1, '#1b1c1a');
+  ctx.fillStyle = wall;
   ctx.fillRect(0, 0, w, h);
 
-  // Static doorway & furniture
-  ctx.strokeStyle = '#2d2c27';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(w * 0.14, h * 0.15, w * 0.24, h * 0.72);
-  ctx.fillStyle = '#1b1b18';
-  ctx.fillRect(w * 0.62, h * 0.58, w * 0.25, h * 0.28);
+  const vanX = w * 0.52;
+  const vanY = h * 0.17;
+  const polygon = (points, color) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+    ctx.closePath();
+    ctx.fill();
+  };
 
-  // Moving person silhouette passing through
-  const px = w * 0.1 + ((simTick * 42) % (w * 0.8));
-  const py = h * 0.45;
-  ctx.fillStyle = '#cbc4b2';
+  polygon([[0, 0], [w, 0], [vanX, vanY], [w * 0.08, h * 0.38]], '#292a27');
+  polygon([[0, 0], [w * 0.08, h * 0.38], [w * 0.08, h * 0.78], [0, h]], '#343530');
+  polygon([[w, 0], [vanX, vanY], [w * 0.87, h * 0.78], [w, h]], '#252623');
+  polygon([[w * 0.08, h * 0.78], [w * 0.87, h * 0.78], [w, h], [0, h]], '#353530');
+
+  const floorGlow = ctx.createLinearGradient(0, h * 0.72, 0, h);
+  floorGlow.addColorStop(0, 'rgba(177, 164, 133, 0.02)');
+  floorGlow.addColorStop(1, 'rgba(177, 164, 133, 0.17)');
+  ctx.fillStyle = floorGlow;
+  ctx.fillRect(0, h * 0.72, w, h * 0.28);
+
+  ctx.strokeStyle = 'rgba(190, 184, 162, 0.13)';
+  ctx.lineWidth = Math.max(1, w * 0.0013);
+  for (let i = 0; i <= 8; i++) {
+    const x = w * (0.08 + i * 0.09875);
+    ctx.beginPath();
+    ctx.moveTo(vanX, vanY);
+    ctx.lineTo(x, h);
+    ctx.stroke();
+  }
+  for (let i = 1; i <= 5; i++) {
+    const t = i / 6;
+    const y = h * (0.78 + t * t * 0.22);
+    ctx.beginPath();
+    ctx.moveTo(w * (0.08 - t * 0.08), y);
+    ctx.lineTo(w * (0.87 + t * 0.13), y);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#171816';
+  ctx.fillRect(w * 0.145, h * 0.19, w * 0.205, h * 0.535);
+  ctx.fillStyle = '#514f47';
+  ctx.fillRect(w * 0.158, h * 0.205, w * 0.178, h * 0.505);
+  const doorway = ctx.createLinearGradient(w * 0.16, 0, w * 0.33, 0);
+  doorway.addColorStop(0, '#252622');
+  doorway.addColorStop(0.7, '#3c3b34');
+  doorway.addColorStop(1, '#292a26');
+  ctx.fillStyle = doorway;
+  ctx.fillRect(w * 0.172, h * 0.22, w * 0.15, h * 0.485);
+  ctx.fillStyle = 'rgba(201, 185, 143, 0.11)';
+  ctx.fillRect(w * 0.176, h * 0.224, w * 0.035, h * 0.477);
+  ctx.fillStyle = '#a99d7d';
   ctx.beginPath();
-  ctx.arc(px, py - 24, 14, 0, Math.PI * 2);
+  ctx.arc(w * 0.302, h * 0.47, Math.max(2, w * 0.004), 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillRect(px - 16, py - 8, 32, 66);
+
+  polygon([[w * 0.08, h * 0.78], [w * 0.87, h * 0.78], [w * 0.87, h * 0.795], [w * 0.08, h * 0.795]], '#56564e');
+  ctx.fillStyle = '#4b4a43';
+  ctx.fillRect(w * 0.69, h * 0.59, w * 0.19, h * 0.035);
+  ctx.fillStyle = '#292a26';
+  ctx.fillRect(w * 0.71, h * 0.625, w * 0.16, h * 0.12);
+  ctx.fillStyle = '#4a4941';
+  ctx.fillRect(w * 0.725, h * 0.745, w * 0.018, h * 0.07);
+  ctx.fillRect(w * 0.84, h * 0.745, w * 0.018, h * 0.07);
+
+  ctx.strokeStyle = '#817d68';
+  ctx.lineWidth = Math.max(2, w * 0.004);
+  ctx.beginPath();
+  ctx.moveTo(w * 0.79, h * 0.59);
+  ctx.lineTo(w * 0.79, h * 0.48);
+  ctx.stroke();
+  ctx.fillStyle = '#77745f';
+  ctx.beginPath();
+  ctx.ellipse(w * 0.79, h * 0.47, w * 0.035, h * 0.024, 0, Math.PI, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(201, 181, 132, 0.09)';
+  ctx.beginPath();
+  ctx.ellipse(w * 0.79, h * 0.51, w * 0.08, h * 0.09, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const progress = (simTick * 0.014) % 1.16 - 0.08;
+  const px = w * progress;
+  const groundY = h * (0.79 - Math.sin(Math.max(0, Math.min(1, progress)) * Math.PI) * 0.025);
+  const scale = 1.2 + Math.max(0, Math.min(1, progress)) * 0.22;
+  const stride = Math.sin(simTick * 1.7);
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+  ctx.beginPath();
+  ctx.ellipse(px, groundY + h * 0.008, w * 0.022 * scale, h * 0.012 * scale, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(px, groundY);
+  ctx.scale(scale, scale);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  ctx.strokeStyle = '#202321';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(-5, -24);
+  ctx.lineTo(-8 + stride * 5, -12);
+  ctx.lineTo(-8 - stride * 9, 0);
+  ctx.moveTo(5, -24);
+  ctx.lineTo(8 - stride * 5, -12);
+  ctx.lineTo(8 + stride * 9, 0);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#171918';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-8 - stride * 9, 0);
+  ctx.lineTo(-13 - stride * 9, 1);
+  ctx.moveTo(8 + stride * 9, 0);
+  ctx.lineTo(13 + stride * 9, 1);
+  ctx.stroke();
+
+  const armSwing = stride * 4;
+  ctx.strokeStyle = '#343a35';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(-12, -48);
+  ctx.lineTo(-16 - armSwing, -35);
+  ctx.lineTo(-13 - armSwing, -25);
+  ctx.moveTo(12, -48);
+  ctx.lineTo(16 + armSwing, -35);
+  ctx.lineTo(13 + armSwing, -25);
+  ctx.stroke();
+
+  ctx.fillStyle = '#444a43';
+  ctx.beginPath();
+  ctx.moveTo(-11, -53);
+  ctx.lineTo(-7, -57);
+  ctx.lineTo(8, -56);
+  ctx.lineTo(13, -51);
+  ctx.lineTo(11, -31);
+  ctx.lineTo(8, -25);
+  ctx.lineTo(-8, -25);
+  ctx.lineTo(-12, -32);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(190, 191, 170, 0.22)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-8, -51);
+  ctx.lineTo(-5, -29);
+  ctx.moveTo(2, -54);
+  ctx.lineTo(3, -28);
+  ctx.stroke();
+
+  ctx.fillStyle = '#777363';
+  ctx.fillRect(-3, -61, 6, 6);
+  ctx.fillStyle = '#aaa28c';
+  ctx.beginPath();
+  ctx.ellipse(0, -68, 7, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#3a3b35';
+  ctx.beginPath();
+  ctx.ellipse(0, -71, 7.5, 4, 0, Math.PI, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  const vignette = ctx.createRadialGradient(w * 0.5, h * 0.48, h * 0.15, w * 0.5, h * 0.48, h * 0.78);
+  vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  vignette.addColorStop(1, 'rgba(0, 0, 0, 0.38)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.fillStyle = 'rgba(220, 216, 199, 0.42)';
+  ctx.font = `${Math.max(10, Math.round(w * 0.012))}px Consolas, monospace`;
+  ctx.fillText('CAM 01  |  TEST FEED', w * 0.025, h * 0.045);
+  ctx.textAlign = 'right';
+  ctx.fillText('LOCAL SIMULATION', w * 0.975, h * 0.045);
+  ctx.textAlign = 'left';
 }
 
 function startRecordingClip(canvas, eventId) {

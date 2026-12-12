@@ -15,7 +15,7 @@
 - **Bilingual UI (ES / EN)** & System Tray Arm/Disarm control.
 
 ## Windows executable
-Download [`CamSentry-1.0.0-x64.exe`](https://github.com/luisnzx/CamSentry/releases/latest) and double-click it. No Node.js or terminal commands are needed to run the portable app.
+Download the latest [`CamSentry` Windows executable](https://github.com/luisnzx/CamSentry/releases/latest) and double-click it. No Node.js or terminal commands are needed to run the portable app.
 
 ## Run
 ```powershell
