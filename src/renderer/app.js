@@ -5,6 +5,28 @@ const I18N = {
     tabLive: 'En vivo',
     tabEvents: 'Eventos',
     tabAlerts: 'Alertas',
+    tabSecurity: 'Seguridad',
+    securityTitle: 'Bloqueo de CamSentry',
+    securityDescription: 'El código se cifra con el almacén seguro de Windows.',
+    newPinLabel: 'NUEVO CÓDIGO',
+    confirmPinLabel: 'CONFIRMAR CÓDIGO',
+    currentPinLabel: 'CÓDIGO ACTUAL PARA QUITARLO',
+    savePin: 'Activar código',
+    disablePin: 'Quitar código',
+    pinEnabled: 'Código activado',
+    pinDisabled: 'Código eliminado',
+    pinError: 'Código incorrecto o no válido',
+    pinGateTitle: 'CamSentry está bloqueado',
+    unlockPinLabel: 'CÓDIGO',
+    unlockPin: 'Desbloquear',
+    pinLocked: 'Demasiados intentos. Espera 30 segundos.',
+    mobileTitle: 'Vista móvil',
+    mobileDescription: 'Disponible solo en la red local y protegido por el código de CamSentry.',
+    startMobile: 'Activar acceso móvil',
+    stopMobile: 'Desactivar',
+    mobileActive: 'Acceso local activo',
+    mobileStopped: 'Acceso móvil desactivado',
+    mobileCertNote: 'El navegador del móvil puede mostrar un aviso por el certificado local.',
     openDirBtn: 'Carpeta',
     sourceStatus: '100% local · Sin nube',
     lblSource: 'FUENTE DE VÍDEO',
@@ -12,6 +34,20 @@ const I18N = {
     disarm: 'Vigilancia ARMADA',
     lblSens: 'SENSIBILIDAD',
     lblMinArea: 'ÁREA MÍNIMA (%)',
+    lblMinDuration: 'DURACIÓN MÍNIMA',
+    lblAlertTarget: 'TIPO DE OBJETO',
+    lblDetectedObject: 'OBJETO LOCAL',
+    modelLoading: 'Cargando modelo local',
+    modelReady: 'Modelo local listo',
+    modelError: 'Modelo no disponible',
+    targetPerson: 'Persona',
+    targetVehicle: 'Vehículo',
+    targetPet: 'Mascota',
+    targetAny: 'Cualquier objeto',
+    categoryPerson: 'Persona',
+    categoryVehicle: 'Vehículo',
+    categoryPet: 'Mascota',
+    categoryUnknown: 'Objeto no identificado',
     lblCooldown: 'ESPERA ENTRE ALERTAS',
     lblZones: 'ZONAS EN PANTALLA',
     lblZoneHint: 'Pulsa un modo y arrastra sobre el vídeo para vigilar solo una puerta o ignorar una ventana.',
@@ -28,6 +64,9 @@ const I18N = {
     saveAlerts: 'Guardar',
     testAlerts: 'Enviar alerta de prueba',
     simSource: 'Simulador de cámara (vídeo local)',
+    ipSource: 'Cámara IP MJPEG',
+    ipConnect: 'Conectar cámara IP',
+    ipHint: 'Compatible con cámaras que ofrecen un flujo MJPEG por HTTP o HTTPS.',
     fileSource: 'Archivo de vídeo local...',
     noEvents: 'Sin eventos de movimiento grabados todavía.',
     playClip: 'Ver vídeo',
@@ -42,6 +81,28 @@ const I18N = {
     tabLive: 'Live',
     tabEvents: 'Events',
     tabAlerts: 'Alerts',
+    tabSecurity: 'Security',
+    securityTitle: 'CamSentry lock',
+    securityDescription: 'The code is encrypted with Windows secure storage.',
+    newPinLabel: 'NEW CODE',
+    confirmPinLabel: 'CONFIRM CODE',
+    currentPinLabel: 'CURRENT CODE TO REMOVE IT',
+    savePin: 'Enable code',
+    disablePin: 'Remove code',
+    pinEnabled: 'Code enabled',
+    pinDisabled: 'Code removed',
+    pinError: 'Incorrect or invalid code',
+    pinGateTitle: 'CamSentry is locked',
+    unlockPinLabel: 'CODE',
+    unlockPin: 'Unlock',
+    pinLocked: 'Too many attempts. Wait 30 seconds.',
+    mobileTitle: 'Mobile view',
+    mobileDescription: 'Available only on the local network and protected by the CamSentry code.',
+    startMobile: 'Enable mobile access',
+    stopMobile: 'Disable',
+    mobileActive: 'Local access is active',
+    mobileStopped: 'Mobile access disabled',
+    mobileCertNote: 'The phone browser may show a warning for the local certificate.',
     openDirBtn: 'Folder',
     sourceStatus: '100% local · No cloud',
     lblSource: 'VIDEO SOURCE',
@@ -49,6 +110,20 @@ const I18N = {
     disarm: 'Sentry ARMED',
     lblSens: 'SENSITIVITY',
     lblMinArea: 'MIN AREA (%)',
+    lblMinDuration: 'MINIMUM DURATION',
+    lblAlertTarget: 'OBJECT TYPE',
+    lblDetectedObject: 'LOCAL OBJECT',
+    modelLoading: 'Loading local model',
+    modelReady: 'Local model ready',
+    modelError: 'Model unavailable',
+    targetPerson: 'Person',
+    targetVehicle: 'Vehicle',
+    targetPet: 'Pet',
+    targetAny: 'Any object',
+    categoryPerson: 'Person',
+    categoryVehicle: 'Vehicle',
+    categoryPet: 'Pet',
+    categoryUnknown: 'Unidentified object',
     lblCooldown: 'ALERT COOLDOWN',
     lblZones: 'ON-SCREEN ZONES',
     lblZoneHint: 'Pick a mode and drag across the feed to watch a doorway or mask a window.',
@@ -65,6 +140,9 @@ const I18N = {
     saveAlerts: 'Save',
     testAlerts: 'Send test alert',
     simSource: 'Camera simulator (local video)',
+    ipSource: 'MJPEG IP camera',
+    ipConnect: 'Connect IP camera',
+    ipHint: 'Works with cameras that provide an MJPEG stream over HTTP or HTTPS.',
     fileSource: 'Local video file...',
     noEvents: 'No motion events recorded yet.',
     playClip: 'Play clip',
@@ -78,11 +156,16 @@ const I18N = {
 };
 
 let lang = 'es';
+let securityState = { enabled: false };
+let mobileSharing = false;
+let lastMobileFrameAt = 0;
 let config = {
   lang: 'es',
   armed: false,
   pixelThreshold: 24,
   minAreaPct: 1.8,
+  minMotionMs: 800,
+  alertTarget: 'person',
   cooldownSec: 12,
   zones: []
 };
@@ -156,8 +239,12 @@ class LiveMotionDetector {
 
 const el = (id) => document.getElementById(id);
 const detector = new LiveMotionDetector();
+const motionGate = new window.CamSentryMotionGate();
+const objectDetectorPromise = import('./objectDetection.js');
 let currentStream = null;
 let sourceMode = 'sim';
+let ipFrameImage = null;
+let ipFrameUrl = null;
 let drawMode = null; // 'watch' | 'ignore' | null
 let dragStart = null;
 let dragCurrent = null;
@@ -166,6 +253,7 @@ let activeRecorder = null;
 let continuousRecorder = null;
 let preRollChunks = [];
 let simTick = 0;
+let classificationPending = false;
 
 function escapeHtml(s) {
   return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -179,17 +267,54 @@ function showToast(msg) {
   showToast._t = setTimeout(() => t.classList.remove('show'), 2300);
 }
 
+function showPinGate() {
+  if (!securityState.enabled) return;
+  el('appShell').classList.add('hidden');
+  el('pinGate').classList.remove('hidden');
+  el('unlockPinInput').focus();
+}
+
+function unlockApp() {
+  el('pinGate').classList.add('hidden');
+  el('appShell').classList.remove('hidden');
+  document.body.classList.remove('initializing');
+  el('unlockPinInput').value = '';
+  el('pinGateMessage').textContent = '';
+}
+
 function applyTranslations() {
   const t = I18N[lang];
   el('tabLive').textContent = t.tabLive;
   el('tabEvents').firstChild.textContent = t.tabEvents + ' ';
   el('tabAlerts').textContent = t.tabAlerts;
+  el('tabSecurity').textContent = t.tabSecurity;
+  el('securityTitle').textContent = t.securityTitle;
+  el('securityDescription').textContent = t.securityDescription;
+  el('newPinLabel').textContent = t.newPinLabel;
+  el('confirmPinLabel').textContent = t.confirmPinLabel;
+  el('currentPinLabel').textContent = t.currentPinLabel;
+  el('savePinBtn').textContent = t.savePin;
+  el('disablePinBtn').textContent = t.disablePin;
+  el('pinGateTitle').textContent = t.pinGateTitle;
+  el('unlockPinLabel').textContent = t.unlockPinLabel;
+  el('unlockPinBtn').textContent = t.unlockPin;
+  el('mobileTitle').textContent = t.mobileTitle;
+  el('mobileDescription').textContent = t.mobileDescription;
+  el('startMobileBtn').textContent = t.startMobile;
+  el('stopMobileBtn').textContent = t.stopMobile;
   el('openDirBtn').textContent = t.openDirBtn;
   el('sourceStatus').textContent = t.sourceStatus;
   el('lblSource').textContent = t.lblSource;
   el('armToggleBtn').textContent = config.armed ? t.disarm : t.arm;
   el('lblSens').textContent = t.lblSens;
   el('lblMinArea').textContent = t.lblMinArea;
+  el('lblMinDuration').textContent = t.lblMinDuration;
+  el('lblAlertTarget').textContent = t.lblAlertTarget;
+  el('lblDetectedObject').textContent = t.lblDetectedObject;
+  el('alertTargetSelect').options[0].textContent = t.targetPerson;
+  el('alertTargetSelect').options[1].textContent = t.targetVehicle;
+  el('alertTargetSelect').options[2].textContent = t.targetPet;
+  el('alertTargetSelect').options[3].textContent = t.targetAny;
   el('lblCooldown').textContent = t.lblCooldown;
   el('lblZones').textContent = t.lblZones;
   el('lblZoneHint').textContent = t.lblZoneHint;
@@ -205,6 +330,8 @@ function applyTranslations() {
   el('lblDcSub').textContent = t.lblDcSub;
   el('saveAlertsBtn').textContent = t.saveAlerts;
   el('testAlertsBtn').textContent = t.testAlerts;
+  el('connectIpCameraBtn').textContent = t.ipConnect;
+  el('ipCameraHint').textContent = t.ipHint;
   el('langBtn').textContent = lang.toUpperCase();
 }
 
@@ -234,15 +361,25 @@ async function populateSources() {
   fileOpt.textContent = t.fileSource;
   sel.appendChild(fileOpt);
 
+  const ipOpt = document.createElement('option');
+  ipOpt.value = 'ip';
+  ipOpt.textContent = t.ipSource;
+  sel.appendChild(ipOpt);
+
   sel.value = sourceMode;
 }
 
 async function startSource(val) {
+  await window.camSentry.stopIpCamera();
+  ipFrameImage = null;
+  if (ipFrameUrl) URL.revokeObjectURL(ipFrameUrl);
+  ipFrameUrl = null;
   if (currentStream) {
     currentStream.getTracks().forEach(tr => tr.stop());
     currentStream = null;
   }
   const vid = el('hiddenVideo');
+  el('ipSourceControls').classList.toggle('hidden', val !== 'ip');
   vid.pause();
   vid.srcObject = null;
   vid.removeAttribute('src');
@@ -258,6 +395,10 @@ async function startSource(val) {
     } catch {
       showToast(lang === 'es' ? 'No se pudo cargar el vídeo de prueba' : 'Could not load the test video');
     }
+    return;
+  }
+  if (val === 'ip') {
+    sourceMode = 'ip';
     return;
   }
   if (val === 'file') {
@@ -293,9 +434,11 @@ function drawSimulatedRoom(ctx, w, h) {
 }
 
 function drawVideoFrame(ctx, video, w, h) {
-  const scale = Math.max(w / video.videoWidth, h / video.videoHeight);
-  const drawW = video.videoWidth * scale;
-  const drawH = video.videoHeight * scale;
+  const sourceWidth = video.videoWidth || video.naturalWidth;
+  const sourceHeight = video.videoHeight || video.naturalHeight;
+  const scale = Math.max(w / sourceWidth, h / sourceHeight);
+  const drawW = sourceWidth * scale;
+  const drawH = sourceHeight * scale;
   ctx.drawImage(video, (w - drawW) / 2, (h - drawH) / 2, drawW, drawH);
 }
 
@@ -365,6 +508,52 @@ function startRecordingClip(canvas, eventId) {
   }
 }
 
+function categoryLabel(category) {
+  const labels = {
+    person: I18N[lang].categoryPerson,
+    vehicle: I18N[lang].categoryVehicle,
+    pet: I18N[lang].categoryPet,
+    unknown: I18N[lang].categoryUnknown
+  };
+  return labels[category] || I18N[lang].categoryUnknown;
+}
+
+async function classifyAndRecordMotion(canvas, changedPct, ts) {
+  if (classificationPending) return;
+  classificationPending = true;
+  try {
+    const { classifyFrame } = await objectDetectorPromise;
+    const result = await classifyFrame(canvas, Number(config.minConfidence) || 0.35);
+    if (!config.armed) return;
+
+    const objectLabel = categoryLabel(result.category);
+    el('valDetectedObject').textContent = objectLabel;
+    if (config.alertTarget !== 'any' && result.category !== config.alertTarget) {
+      motionGate.reset();
+      return;
+    }
+
+    lastTriggerAt = ts;
+    const eventId = `ev_${ts}`;
+    const snapshotDataUrl = canvas.toDataURL('image/png');
+    el('valLastEvent').textContent = new Date(ts).toLocaleTimeString();
+    window.camSentry.recordMotionEvent({
+      id: eventId,
+      ts,
+      sourceName: el('sourceSelect').selectedOptions[0]?.textContent || 'Camera',
+      changedPct,
+      eventType: result.category,
+      snapshotDataUrl
+    }).then(() => loadEvents());
+    startRecordingClip(canvas, eventId);
+  } catch {
+    el('valDetectedObject').textContent = I18N[lang].modelError;
+    motionGate.reset();
+  } finally {
+    classificationPending = false;
+  }
+}
+
 function renderLoop() {
   const canvas = el('liveCanvas');
   const wrap = el('viewportWrap').getBoundingClientRect();
@@ -378,7 +567,9 @@ function renderLoop() {
     const h = canvas.height;
     const vid = el('hiddenVideo');
 
-    if (vid.readyState >= 2 && vid.videoWidth && vid.videoHeight) {
+    if (sourceMode === 'ip' && ipFrameImage && ipFrameImage.complete) {
+      drawVideoFrame(ctx, ipFrameImage, w, h);
+    } else if (vid.readyState >= 2 && vid.videoWidth && vid.videoHeight) {
       drawVideoFrame(ctx, vid, w, h);
     } else if (sourceMode !== 'sim') {
       ctx.fillStyle = '#090908';
@@ -387,8 +578,13 @@ function renderLoop() {
       drawSimulatedRoom(ctx, w, h);
     }
 
-    // Motion analysis every ~140ms
     const now = Date.now();
+    if (mobileSharing && now - lastMobileFrameAt >= 1000) {
+      lastMobileFrameAt = now;
+      window.camSentry.publishMobileFrame(canvas.toDataURL('image/jpeg', 0.65));
+    }
+
+    // Motion analysis every ~140ms
     if (!renderLoop._lastCheck || now - renderLoop._lastCheck >= 140) {
       renderLoop._lastCheck = now;
       const pCanvas = el('procCanvas');
@@ -400,19 +596,9 @@ function renderLoop() {
       const m = renderLoop._lastMotion;
       el('valMotionNow').textContent = `${m.changedPct.toFixed(1)}%`;
 
-      if (config.armed && m.triggered && (now - lastTriggerAt >= config.cooldownSec * 1000)) {
-        lastTriggerAt = now;
-        const evId = `ev_${now}`;
-        const snapUrl = canvas.toDataURL('image/png');
-        el('valLastEvent').textContent = new Date(now).toLocaleTimeString();
-        window.camSentry.recordMotionEvent({
-          id: evId,
-          ts: now,
-          sourceName: el('sourceSelect').selectedOptions[0]?.textContent || 'Camera',
-          changedPct: m.changedPct,
-          snapshotDataUrl: snapUrl
-        }).then(() => loadEvents());
-        startRecordingClip(canvas, evId);
+      const canTrigger = now - lastTriggerAt >= config.cooldownSec * 1000;
+      if (motionGate.update(Boolean(config.armed && m.triggered), now, canTrigger)) {
+        classifyAndRecordMotion(canvas, m.changedPct, now);
       }
     }
 
@@ -471,6 +657,7 @@ async function loadEvents() {
         <div class="event-info">
           <div class="event-meta mono">${escapeHtml(dt)} · ${ev.changedPct}%</div>
           <div class="event-meta">${escapeHtml(ev.sourceName)}</div>
+          <div class="event-meta">${escapeHtml(categoryLabel(ev.eventType || 'unknown'))}</div>
           <div class="event-actions">
             ${playBtn}
             <button class="ctrl-btn ctrl-btn-xs" data-open="${escapeHtml(ev.clipPath || ev.snapshotPath)}">${escapeHtml(t.openFolder)}</button>
@@ -497,13 +684,46 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
     btn.classList.add('active');
-    const map = { live: 'panelLive', events: 'panelEvents', alerts: 'panelAlerts' };
+    const map = { live: 'panelLive', events: 'panelEvents', alerts: 'panelAlerts', security: 'panelSecurity' };
     el(map[btn.dataset.tab]).classList.add('active');
     if (btn.dataset.tab === 'events') loadEvents();
   });
 });
 
 el('sourceSelect').addEventListener('change', (e) => startSource(e.target.value));
+el('connectIpCameraBtn').addEventListener('click', async () => {
+  const url = el('ipCameraUrl').value.trim();
+  if (!/^https?:\/\//i.test(url)) {
+    showToast(lang === 'es' ? 'Introduce una URL HTTP o HTTPS de cámara MJPEG' : 'Enter an HTTP or HTTPS MJPEG camera URL');
+    return;
+  }
+  try {
+    await window.camSentry.startIpCamera(url);
+    sourceMode = 'ip';
+    detector.reset();
+    showToast(lang === 'es' ? 'Cámara IP conectada' : 'IP camera connected');
+  } catch (error) {
+    showToast(`${lang === 'es' ? 'Error de cámara' : 'Camera error'}: ${error.message}`);
+  }
+});
+
+window.camSentry.onIpFrame((frame) => {
+  const bytes = frame instanceof Uint8Array ? frame : new Uint8Array(frame.data || frame);
+  const nextUrl = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }));
+  const image = new Image();
+  image.onload = () => {
+    if (ipFrameUrl) URL.revokeObjectURL(ipFrameUrl);
+    ipFrameUrl = nextUrl;
+    ipFrameImage = image;
+  };
+  image.onerror = () => URL.revokeObjectURL(nextUrl);
+  image.src = nextUrl;
+});
+
+window.camSentry.onIpStatus((status) => {
+  if (status.error) showToast(`${lang === 'es' ? 'Error de cámara' : 'Camera error'}: ${status.error}`);
+});
+
 el('videoFileInput').addEventListener('change', (e) => {
   const f = e.target.files && e.target.files[0];
   if (!f) { el('sourceSelect').value = 'sim'; startSource('sim'); return; }
@@ -536,6 +756,20 @@ el('rangeMinArea').addEventListener('input', (e) => {
   config.minAreaPct = Number(e.target.value);
   el('valMinArea').textContent = `${config.minAreaPct}%`;
   window.camSentry.saveConfig({ minAreaPct: config.minAreaPct });
+});
+
+el('rangeMinDuration').addEventListener('input', (e) => {
+  const seconds = Number(e.target.value);
+  config.minMotionMs = Math.round(seconds * 1000);
+  motionGate.setMinimumMs(config.minMotionMs);
+  el('valMinDuration').textContent = `${seconds.toFixed(1)}s`;
+  window.camSentry.saveConfig({ minMotionMs: config.minMotionMs });
+});
+
+el('alertTargetSelect').addEventListener('change', (e) => {
+  config.alertTarget = e.target.value;
+  window.camSentry.saveConfig({ alertTarget: config.alertTarget });
+  motionGate.reset();
 });
 
 el('rangeCooldown').addEventListener('input', (e) => {
@@ -650,6 +884,72 @@ el('testAlertsBtn').addEventListener('click', async () => {
   showToast(I18N[lang].alertSentToast);
 });
 
+el('savePinBtn').addEventListener('click', async () => {
+  try {
+    await window.camSentry.setSecurityPin(el('newPinInput').value, el('confirmPinInput').value);
+    securityState.enabled = true;
+    el('pinStatus').textContent = I18N[lang].pinEnabled;
+    el('newPinInput').value = '';
+    el('confirmPinInput').value = '';
+    showPinGate();
+  } catch {
+    el('pinStatus').textContent = I18N[lang].pinError;
+  }
+});
+
+el('disablePinBtn').addEventListener('click', async () => {
+  try {
+    await window.camSentry.disableSecurityPin(el('currentPinInput').value);
+    securityState.enabled = false;
+    el('currentPinInput').value = '';
+    el('pinStatus').textContent = I18N[lang].pinDisabled;
+  } catch {
+    el('pinStatus').textContent = I18N[lang].pinError;
+  }
+});
+
+el('startMobileBtn').addEventListener('click', async () => {
+  try {
+    const access = await window.camSentry.startMobileViewer();
+    mobileSharing = true;
+    el('mobileUrl').href = access.url;
+    el('mobileUrl').textContent = access.url;
+    el('mobileUrl').classList.remove('hidden');
+    el('mobileQr').src = access.qrDataUrl;
+    el('mobileQr').classList.remove('hidden');
+    el('mobileStatus').textContent = `${I18N[lang].mobileActive}. ${I18N[lang].mobileCertNote}`;
+    el('startMobileBtn').disabled = true;
+    el('stopMobileBtn').disabled = false;
+  } catch (error) {
+    el('mobileStatus').textContent = error.message;
+  }
+});
+
+el('stopMobileBtn').addEventListener('click', async () => {
+  await window.camSentry.stopMobileViewer();
+  mobileSharing = false;
+  el('mobileUrl').classList.add('hidden');
+  el('mobileQr').classList.add('hidden');
+  el('mobileStatus').textContent = I18N[lang].mobileStopped;
+  el('startMobileBtn').disabled = false;
+  el('stopMobileBtn').disabled = true;
+});
+
+el('pinGateForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const result = await window.camSentry.verifySecurityPin(el('unlockPinInput').value);
+  if (result.ok) {
+    unlockApp();
+  } else {
+    el('unlockPinInput').value = '';
+    el('pinGateMessage').textContent = result.lockedUntil > Date.now()
+      ? I18N[lang].pinLocked
+      : I18N[lang].pinError;
+  }
+});
+
+window.camSentry.onSecurityLock(showPinGate);
+
 window.camSentry.onArmedChanged((armed) => {
   config.armed = armed;
   if (config.armed) {
@@ -662,11 +962,18 @@ window.camSentry.onArmedChanged((armed) => {
 
 (async () => {
   config = await window.camSentry.getConfig();
+  securityState = await window.camSentry.getSecurityState();
   lang = config.lang || 'es';
   el('rangeSens').value = config.pixelThreshold;
   el('valSens').textContent = String(config.pixelThreshold);
   el('rangeMinArea').value = config.minAreaPct;
   el('valMinArea').textContent = `${config.minAreaPct}%`;
+  config.minMotionMs = Number(config.minMotionMs ?? 800);
+  el('rangeMinDuration').value = config.minMotionMs / 1000;
+  el('valMinDuration').textContent = `${(config.minMotionMs / 1000).toFixed(1)}s`;
+  motionGate.setMinimumMs(config.minMotionMs);
+  config.alertTarget = config.alertTarget || 'person';
+  el('alertTargetSelect').value = config.alertTarget;
   el('rangeCooldown').value = config.cooldownSec;
   el('valCooldown').textContent = `${config.cooldownSec}s`;
   el('zoneCount').textContent = String((config.zones || []).length);
@@ -676,9 +983,15 @@ window.camSentry.onArmedChanged((armed) => {
 
   applyTranslations();
   syncArmedUi();
+  el('valDetectedObject').textContent = I18N[lang].modelLoading;
+  objectDetectorPromise.then(({ modelReady }) => modelReady)
+    .then(() => { el('valDetectedObject').textContent = I18N[lang].modelReady; })
+    .catch(() => { el('valDetectedObject').textContent = I18N[lang].modelError; });
   await populateSources();
   await startSource('sim');
   if (config.armed) startContinuousBuffer(el('liveCanvas'));
   await loadEvents();
+  if (securityState.enabled) showPinGate();
+  document.body.classList.remove('initializing');
   requestAnimationFrame(renderLoop);
 })();

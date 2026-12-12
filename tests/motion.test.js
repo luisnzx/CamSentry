@@ -3,6 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { MotionDetector } = require('../src/main/motionEngine');
+const { MotionGate } = require('../src/renderer/motionGate');
+const { categoryForLabel } = require('../src/main/objectDetector');
 
 function makeFrame(w, h, bgVal = 30, rect = null, rectVal = 200) {
   const buf = Buffer.alloc(w * h * 4);
@@ -58,4 +60,29 @@ test('MotionDetector respects watch and ignore zones', () => {
   // Motion inside watch zone and outside ignore zone -> triggers!
   const rightMove = det.processRgba(makeFrame(64, 48, 20, { x: 52, y: 30, w: 10, h: 12 }, 220));
   assert.equal(rightMove.triggered, true);
+});
+
+test('MotionGate waits for continuous motion before emitting', () => {
+  const gate = new MotionGate(800);
+  assert.equal(gate.update(true, 1000), false);
+  assert.equal(gate.update(true, 1799), false);
+  assert.equal(gate.update(true, 1800), true);
+  assert.equal(gate.update(true, 2400), false);
+});
+
+test('MotionGate resets after motion stops and respects cooldown eligibility', () => {
+  const gate = new MotionGate(500);
+  assert.equal(gate.update(true, 1000), false);
+  assert.equal(gate.update(true, 1500, false), false);
+  assert.equal(gate.update(true, 1600, true), true);
+  assert.equal(gate.update(false, 1700), false);
+  assert.equal(gate.update(true, 1800), false);
+  assert.equal(gate.update(true, 2300), true);
+});
+
+test('Object labels map to person, vehicle, pet, and unknown categories', () => {
+  assert.equal(categoryForLabel('person'), 'person');
+  assert.equal(categoryForLabel('car'), 'vehicle');
+  assert.equal(categoryForLabel('dog'), 'pet');
+  assert.equal(categoryForLabel('sports ball'), 'unknown');
 });

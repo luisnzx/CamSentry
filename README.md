@@ -2,7 +2,13 @@
 
 CamSentry sirve para vigilar una habitación desde Windows sin enviar el vídeo a la nube. Puedes usar una cámara conectada o un archivo de vídeo. Las capturas, los clips y los ajustes se guardan en el propio equipo.
 
-La aplicación detecta cambios en la imagen, permite marcar zonas que quieres vigilar o ignorar y guarda un evento cuando hay movimiento. También puedes configurar avisos por Telegram o Discord.
+La aplicación detecta personas, vehículos y mascotas con un modelo que se ejecuta en el equipo. Permite marcar zonas que quieres vigilar o ignorar, filtrar avisos por tipo de objeto y exigir movimiento sostenido antes de guardar un evento. También puedes configurar avisos por Telegram o Discord.
+
+Puedes conectar cámaras IP que publiquen vídeo MJPEG por HTTP o HTTPS. Las direcciones y sus credenciales se usan solo durante la conexión y no se guardan en la configuración. Las cámaras que solo ofrecen RTSP todavía no son compatibles.
+
+El acceso móvil funciona dentro de la red local mediante HTTPS, un código PIN y una sesión temporal. El certificado es local, por lo que algunos navegadores móviles mostrarán un aviso la primera vez.
+
+El detector usa YOLOS Tiny de Xenova bajo Apache 2.0. Sus pesos están incluidos para trabajar sin conexión y las capturas no se envían a ningún servicio externo.
 
 ## Descargar
 

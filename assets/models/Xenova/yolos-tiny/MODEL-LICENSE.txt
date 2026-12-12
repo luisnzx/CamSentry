@@ -1,0 +1,7 @@
+Model: Xenova/yolos-tiny
+Base model: hustvl/yolos-tiny
+License: Apache License 2.0
+Model card: https://huggingface.co/Xenova/yolos-tiny
+Weights: model_q4f16.onnx
+
+The model is used for local object detection. Camera frames are not sent to Hugging Face or another remote service.

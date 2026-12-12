@@ -7,8 +7,8 @@
   <title>CamSentry</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
-  <div class="app-shell">
+<body class="initializing">
+  <div class="app-shell" id="appShell">
     <header class="topbar">
       <div class="brand">
         <img src="../../assets/logo.png" alt="CamSentry" class="brand-logo" />
@@ -25,6 +25,7 @@
           Eventos <span class="tab-count" id="eventCount">0</span>
         </button>
         <button class="tab-btn" data-tab="alerts" id="tabAlerts">Alertas</button>
+        <button class="tab-btn" data-tab="security" id="tabSecurity">Seguridad</button>
       </nav>
 
       <div class="topbar-actions">
@@ -44,6 +45,11 @@
             </div>
 
             <select id="sourceSelect" class="ctrl-select full-w"></select>
+            <div class="ip-source-controls hidden" id="ipSourceControls">
+              <input type="url" id="ipCameraUrl" class="ctrl-input full-w" placeholder="http://192.168.1.20/video.mjpg" autocomplete="url" />
+              <button class="ctrl-btn full-w" id="connectIpCameraBtn">Conectar cámara IP</button>
+              <span class="pane-sub" id="ipCameraHint">Compatible con cámaras que ofrecen un flujo MJPEG por HTTP o HTTPS.</span>
+            </div>
             <input type="file" id="videoFileInput" accept="video/*" class="hidden" />
 
             <button id="armToggleBtn" class="arm-btn" aria-pressed="false">Armar vigilancia</button>
@@ -61,6 +67,22 @@
               <span class="mono" id="valMinArea">1.8%</span>
             </div>
             <input type="range" id="rangeMinArea" min="0.5" max="15" step="0.5" value="1.8" />
+
+            <div class="slider-row">
+              <span class="stat-k" id="lblMinDuration">DURACIÓN MÍNIMA</span>
+              <span class="mono" id="valMinDuration">0.8s</span>
+            </div>
+            <input type="range" id="rangeMinDuration" min="0" max="5" step="0.2" value="0.8" />
+
+            <div class="slider-row">
+              <span class="stat-k" id="lblAlertTarget">TIPO DE OBJETO</span>
+            </div>
+            <select id="alertTargetSelect" class="ctrl-select full-w">
+              <option value="person">Persona</option>
+              <option value="vehicle">Vehículo</option>
+              <option value="pet">Mascota</option>
+              <option value="any">Cualquier objeto</option>
+            </select>
 
             <div class="slider-row">
               <span class="stat-k" id="lblCooldown">ESPERA ENTRE ALERTAS</span>
@@ -86,6 +108,10 @@
             <div class="stat-row">
               <span class="stat-k" id="lblMotionNow">MOVIMIENTO ACTUAL</span>
               <span class="mono" id="valMotionNow">0.0%</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-k" id="lblDetectedObject">OBJETO LOCAL</span>
+              <span class="mono text-dim" id="valDetectedObject">Cargando modelo</span>
             </div>
             <div class="stat-row">
               <span class="stat-k" id="lblLastEvent">ÚLTIMO EVENTO</span>
@@ -165,9 +191,53 @@
         </section>
       </div>
     </main>
+    <main class="tab-panel" id="panelSecurity">
+      <section class="pane full-pane security-pane">
+        <div>
+          <h2 class="pane-title" id="securityTitle">Bloqueo de CamSentry</h2>
+          <p class="pane-sub" id="securityDescription">El código se cifra con el almacén seguro de Windows.</p>
+        </div>
+        <div class="security-form">
+          <label class="stat-k" id="newPinLabel" for="newPinInput">NUEVO CÓDIGO</label>
+          <input type="password" id="newPinInput" class="ctrl-input mono" inputmode="numeric" autocomplete="new-password" maxlength="12" />
+          <label class="stat-k" id="confirmPinLabel" for="confirmPinInput">CONFIRMAR CÓDIGO</label>
+          <input type="password" id="confirmPinInput" class="ctrl-input mono" inputmode="numeric" autocomplete="new-password" maxlength="12" />
+          <button class="ctrl-btn ctrl-btn-accent" id="savePinBtn">Activar código</button>
+          <label class="stat-k" id="currentPinLabel" for="currentPinInput">CÓDIGO ACTUAL PARA QUITARLO</label>
+          <input type="password" id="currentPinInput" class="ctrl-input mono" inputmode="numeric" autocomplete="current-password" maxlength="12" />
+          <button class="ctrl-btn" id="disablePinBtn">Quitar código</button>
+          <span class="pane-sub" id="pinStatus"></span>
+        </div>
+      </section>
+      <section class="pane mobile-access-pane">
+        <div>
+          <h2 class="pane-title" id="mobileTitle">Vista móvil</h2>
+          <p class="pane-sub" id="mobileDescription">Disponible solo en la red local y protegido por el código de CamSentry.</p>
+        </div>
+        <div class="mobile-access-actions">
+          <button class="ctrl-btn ctrl-btn-accent" id="startMobileBtn">Activar acceso móvil</button>
+          <button class="ctrl-btn" id="stopMobileBtn" disabled>Desactivar</button>
+          <span class="pane-sub" id="mobileStatus"></span>
+          <a class="mono hidden" id="mobileUrl" target="_blank" rel="noreferrer"></a>
+          <img class="mobile-qr hidden" id="mobileQr" alt="Código QR de acceso móvil" />
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="pin-gate hidden" id="pinGate">
+    <form class="pin-gate-form" id="pinGateForm">
+      <img src="../../assets/logo.png" alt="CamSentry" class="pin-gate-logo" />
+      <h2 class="pane-title" id="pinGateTitle">CamSentry está bloqueado</h2>
+      <label class="stat-k" id="unlockPinLabel" for="unlockPinInput">CÓDIGO</label>
+      <input type="password" id="unlockPinInput" class="ctrl-input mono" inputmode="numeric" autocomplete="current-password" maxlength="12" autofocus />
+      <button class="ctrl-btn ctrl-btn-accent" id="unlockPinBtn" type="submit">Desbloquear</button>
+      <span class="pane-sub" id="pinGateMessage"></span>
+    </form>
   </div>
 
   <div class="toast" id="toast"></div>
+  <script src="motionGate.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

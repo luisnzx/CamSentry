@@ -1,14 +1,22 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, shell, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { SentryStorage } = require('./storage');
+const { PinSecurity } = require('./pinSecurity');
 const { sendTelegramAlert, sendDiscordAlert } = require('./alerts');
+const { classifySnapshot, warmupModel } = require('./objectDetector');
+const { MjpegCamera } = require('./mjpegCamera');
+const { MobileViewer } = require('./mobileServer');
+const QRCode = require('qrcode');
 
 let mainWindow = null;
 let tray = null;
 let storage = null;
+let pinSecurity = null;
+let ipCameraStream = null;
+let mobileViewer = null;
 let isQuitting = false;
 
 function resolveAssetPath(filename) {
@@ -59,6 +67,11 @@ function createWindow() {
       mainWindow.hide();
     }
   });
+  mainWindow.on('hide', () => {
+    if (pinSecurity && pinSecurity.isEnabled()) {
+      mainWindow.webContents.send('security:lock');
+    }
+  });
 }
 
 function rebuildTrayMenu() {
@@ -102,25 +115,55 @@ function setupTray() {
 
 function setupIpc() {
   ipcMain.handle('sentry:getConfig', () => storage.config);
+  ipcMain.handle('mobile:start', async () => {
+    const info = await mobileViewer.start();
+    return { ...info, qrDataUrl: await QRCode.toDataURL(info.url, { width: 220, margin: 1 }) };
+  });
+  ipcMain.handle('mobile:stop', async () => {
+    await mobileViewer.stop();
+    return true;
+  });
+  ipcMain.handle('mobile:setFrame', (_e, dataUrl) => mobileViewer.setFrame(dataUrl));
+  ipcMain.handle('sentry:startIpCamera', async (_e, url) => {
+    if (ipCameraStream) ipCameraStream.stop();
+    ipCameraStream = new MjpegCamera(url, (frame) => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('camera:ipFrame', frame);
+    }, (status) => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('camera:ipStatus', status);
+    });
+    return ipCameraStream.start();
+  });
+  ipcMain.handle('sentry:stopIpCamera', () => {
+    if (ipCameraStream) ipCameraStream.stop();
+    ipCameraStream = null;
+    return true;
+  });
+  ipcMain.handle('security:getState', () => ({ enabled: pinSecurity.isEnabled() }));
+  ipcMain.handle('security:setPin', (_e, { pin, confirmation }) => pinSecurity.setPin(pin, confirmation));
+  ipcMain.handle('security:verifyPin', (_e, pin) => pinSecurity.verifyPin(pin));
+  ipcMain.handle('security:disablePin', (_e, pin) => pinSecurity.disablePin(pin));
+  ipcMain.handle('sentry:getModelStatus', () => warmupModel());
+  ipcMain.handle('sentry:classifySnapshot', (_e, { snapshotDataUrl, minimumScore }) => classifySnapshot(snapshotDataUrl, minimumScore));
   ipcMain.handle('sentry:saveConfig', (_e, partial) => {
     const cfg = storage.saveConfig(partial);
     rebuildTrayMenu();
     return cfg;
   });
   ipcMain.handle('sentry:getEvents', () => storage.events);
-  ipcMain.handle('sentry:recordMotionEvent', async (_e, { id, ts, sourceName, changedPct, snapshotDataUrl }) => {
+  ipcMain.handle('sentry:recordMotionEvent', async (_e, { id, ts, sourceName, changedPct, eventType, snapshotDataUrl }) => {
     const { filePath, buf } = storage.saveSnapshotPng(id, snapshotDataUrl);
     const ev = storage.addEvent({
       id,
       ts: ts || Date.now(),
       sourceName: sourceName || 'Camera',
       changedPct: Number(changedPct) || 0,
+      eventType: eventType || 'unknown',
       snapshotPath: filePath,
       clipPath: ''
     });
 
     const cfg = storage.config;
-    const caption = `CamSentry · ${ev.sourceName} · ${ev.changedPct}% motion · ${new Date(ev.ts).toLocaleString()}`;
+    const caption = `CamSentry · ${ev.eventType} · ${ev.sourceName} · ${ev.changedPct}% motion · ${new Date(ev.ts).toLocaleString()}`;
     const alertResults = {};
 
     if (cfg.telegramToken && cfg.telegramChatId) {
@@ -199,6 +242,8 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     storage = new SentryStorage(app.getPath('userData'));
+    pinSecurity = new PinSecurity({ safeStorage, storage });
+    mobileViewer = new MobileViewer({ pinSecurity, safeStorage, baseDir: storage.baseDir, logoPath: resolveAssetPath('logo.png'), getEvents: () => storage.events });
     setupIpc();
     createWindow();
     setupTray();
@@ -207,6 +252,8 @@ if (!gotLock) {
 
 app.on('before-quit', () => {
   isQuitting = true;
+  if (ipCameraStream) ipCameraStream.stop();
+  if (mobileViewer) mobileViewer.stop();
 });
 
 app.on('window-all-closed', () => {

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <title>CamSentry</title>
+  <style>
+    :root { color-scheme: dark; font-family: "Segoe UI", system-ui, sans-serif; background: #0d0d0c; color: #eae6dd; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100dvh; background: #0d0d0c; }
+    header { height: 58px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid #262521; }
+    header img { width: 30px; height: 30px; object-fit: cover; border: 1px solid #37352f; }
+    header strong { color: #e5dec9; font-size: 15px; font-weight: 650; }
+    main { width: min(100%, 760px); margin: 0 auto; padding: 20px 14px; }
+    h1 { margin: 0 0 18px; font-size: 20px; font-weight: 600; }
+    .form { display: grid; gap: 10px; width: min(100%, 360px); margin: 12vh auto 0; }
+    label { color: #938e83; font-size: 11px; font-weight: 600; letter-spacing: .04em; }
+    input, button { min-height: 42px; border-radius: 2px; border: 1px solid #37352f; padding: 9px 11px; font: inherit; }
+    input { background: #141412; color: #eae6dd; }
+    button { background: #e5dec9; color: #111110; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: .55; }
+    .error { min-height: 20px; color: #cf6b6b; font-size: 13px; }
+    .feed { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #050505; border: 1px solid #262521; }
+    .feed-status { display: flex; align-items: center; justify-content: space-between; color: #938e83; font-size: 12px; margin: 10px 0; }
+    .viewer-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+    .viewer-actions button { min-height: 36px; background: #141412; color: #eae6dd; }
+    .events { margin-top: 20px; border-top: 1px solid #262521; }
+    .events h2 { font-size: 15px; font-weight: 600; }
+    .event { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 10px 0; border-top: 1px solid #262521; font-size: 13px; }
+    .event small { color: #938e83; text-align: right; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="/assets/logo.png" alt="" />
+    <strong>CamSentry</strong>
+  </header>
+  <main id="loginView">
+    <form class="form" id="loginForm">
+      <h1>Acceso móvil</h1>
+      <label for="pin">CÓDIGO DE CAMSENTRY</label>
+      <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" required />
+      <button id="loginButton" type="submit">Entrar</button>
+      <p class="error" id="loginError" role="status"></p>
+    </form>
+  </main>
+  <main id="viewerView" class="hidden">
+    <div class="feed-status"><span>Cámara en vivo</span><span id="feedState">Conectando</span></div>
+    <img class="feed" id="feed" alt="Vista de cámara" />
+    <section class="events">
+      <h2>Alertas recientes</h2>
+      <div id="eventList"></div>
+    </section>
+    <div class="viewer-actions"><button id="logoutButton" type="button">Salir</button></div>
+  </main>
+  <script>
+    const loginView = document.getElementById('loginView');
+    const viewerView = document.getElementById('viewerView');
+    const feed = document.getElementById('feed');
+    const feedState = document.getElementById('feedState');
+    const loginButton = document.getElementById('loginButton');
+    let feedTimer = null;
+    let eventTimer = null;
+    let lastEventTs = 0;
+
+    function categoryName(type) {
+      return ({ person: 'Persona', vehicle: 'Vehículo', pet: 'Mascota', unknown: 'Objeto' })[type] || 'Movimiento';
+    }
+
+    async function refreshEvents() {
+      const response = await fetch(`/api/events?after=${lastEventTs}`, { credentials: 'same-origin' });
+      if (!response.ok) return;
+      const payload = await response.json();
+      for (const event of payload.events) {
+        lastEventTs = Math.max(lastEventTs, Number(event.ts));
+        const row = document.createElement('div');
+        row.className = 'event';
+        const title = document.createElement('span');
+        title.textContent = `${categoryName(event.eventType)} · ${event.sourceName}`;
+        const time = document.createElement('small');
+        time.textContent = new Date(event.ts).toLocaleTimeString();
+        row.append(title, time);
+        document.getElementById('eventList').prepend(row);
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification('CamSentry', { body: title.textContent });
+        }
+        if (navigator.vibrate) navigator.vibrate(120);
+      }
+    }
+
+    function startFeed() {
+      loginView.classList.add('hidden');
+      viewerView.classList.remove('hidden');
+      lastEventTs = Date.now();
+      const refresh = () => { feed.src = `/api/frame.jpg?t=${Date.now()}`; };
+      refresh();
+      feedTimer = setInterval(refresh, 900);
+      refreshEvents();
+      eventTimer = setInterval(refreshEvents, 3000);
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      loginButton.disabled = true;
+      document.getElementById('loginError').textContent = '';
+      try {
+        const response = await fetch('/api/login', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin: document.getElementById('pin').value })
+        });
+        if (!response.ok) throw new Error('Código incorrecto');
+        if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission();
+        startFeed();
+      } catch (error) {
+        document.getElementById('loginError').textContent = error.message;
+      } finally {
+        loginButton.disabled = false;
+        document.getElementById('pin').value = '';
+      }
+    });
+
+    document.getElementById('logoutButton').addEventListener('click', async () => {
+      clearInterval(feedTimer);
+      clearInterval(eventTimer);
+      await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' });
+      feed.removeAttribute('src');
+      document.getElementById('eventList').replaceChildren();
+      viewerView.classList.add('hidden');
+      loginView.classList.remove('hidden');
+    });
+
+    feed.addEventListener('load', () => { feedState.textContent = 'En vivo'; });
+    feed.addEventListener('error', () => { feedState.textContent = 'Esperando cámara'; });
+  </script>
+</body>
+</html>

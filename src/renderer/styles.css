@@ -29,6 +29,7 @@ input[type="range"] { width: 100%; accent-color: var(--bone); }
 .hidden { display: none !important; }
 .text-dim { color: var(--text-dim); }
 .full-w { width: 100%; }
+body.initializing .app-shell { visibility: hidden; }
 
 .app-shell {
   display: flex;
@@ -203,6 +204,28 @@ input[type="range"] { width: 100%; accent-color: var(--bone); }
 .alerts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .field-col { display: flex; flex-direction: column; gap: 6px; }
 .alert-actions { display: flex; gap: 6px; margin-top: 6px; }
+.security-pane { align-items: flex-start; }
+.security-form { display: grid; width: min(360px, 100%); gap: 7px; }
+.mobile-access-pane { align-items: flex-start; }
+.mobile-access-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.mobile-qr { width: 176px; height: 176px; padding: 8px; background: #fff; }
+.mobile-access-actions a { color: var(--bone); overflow-wrap: anywhere; }
+.pin-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0d0d0c;
+}
+.pin-gate-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(320px, calc(100vw - 32px));
+}
+.pin-gate-logo { width: 48px; height: 48px; object-fit: cover; border: 1px solid var(--border-strong); }
 
 .toast {
   position: fixed;

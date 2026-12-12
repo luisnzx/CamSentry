@@ -14,11 +14,13 @@ class SentryStorage {
       armed: false,
       pixelThreshold: 24,
       minAreaPct: 1.8,
+      minMotionMs: 800,
       cooldownSec: 12,
       zones: [],
       telegramToken: '',
       telegramChatId: '',
       discordWebhook: '',
+      pinCiphertext: '',
       maxEvents: 150
     };
     this.events = [];

@@ -1,7 +1,7 @@
 {
   "name": "camsentry",
-  "version": "1.0.3",
-  "description": "Local Windows camera monitoring with motion detection, recordings and alerts.",
+  "version": "1.0.4",
+  "description": "Local Windows camera monitoring with object detection, mobile viewing and alerts.",
   "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
@@ -12,15 +12,20 @@
     "appId": "com.camsentry.desktop",
     "productName": "CamSentry",
     "directories": {
-      "output": "dist"
+      "output": "dist-release"
     },
     "files": [
       "src/**/*",
       "assets/**/*",
       "package.json"
     ],
+    "asarUnpack": [
+      "assets/models/**/*"
+    ],
     "win": {
-      "target": ["portable"],
+      "target": [
+        "portable"
+      ],
       "artifactName": "CamSentry-${version}-${arch}.${ext}",
       "icon": "assets/icon.ico",
       "signExecutable": false
@@ -38,5 +43,11 @@
   "devDependencies": {
     "electron": "^35.1.5",
     "electron-builder": "^26.0.12"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "qrcode": "^1.5.4",
+    "selfsigned": "^5.5.0",
+    "sharp": "^0.35.6"
   }
 }
