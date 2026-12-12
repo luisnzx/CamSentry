@@ -1,6 +1,6 @@
 {
   "name": "camsentry",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Local Windows camera monitoring with motion detection, recordings and alerts.",
   "main": "src/main/main.js",
   "scripts": {

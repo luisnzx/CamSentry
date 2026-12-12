@@ -10,7 +10,7 @@ La versión actual para Windows está disponible en GitHub en esta dirección: h
 
 ## Probar la detección
 
-El simulador reproduce un vídeo local de una persona caminando por una sala. Al armar la vigilancia, ese vídeo pasa por el mismo detector que una cámara o un archivo elegido por ti. No necesita conexión a internet.
+El simulador reproduce un vídeo local de una persona caminando por una sala. Al armar la vigilancia, ese vídeo pasa por el mismo detector que una cámara o un archivo elegido por ti. No necesita conexión a internet. Los eventos guardan hasta cinco segundos previos y cuatro segundos posteriores al movimiento.
 
 ## Derechos de uso
 

@@ -163,6 +163,8 @@ let dragStart = null;
 let dragCurrent = null;
 let lastTriggerAt = 0;
 let activeRecorder = null;
+let continuousRecorder = null;
+let preRollChunks = [];
 let simTick = 0;
 
 function escapeHtml(s) {
@@ -297,19 +299,55 @@ function drawVideoFrame(ctx, video, w, h) {
   ctx.drawImage(video, (w - drawW) / 2, (h - drawH) / 2, drawW, drawH);
 }
 
+function startContinuousBuffer(canvas) {
+  if (!config.armed || continuousRecorder) return;
+  try {
+    const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+      ? 'video/webm;codecs=vp9'
+      : 'video/webm';
+    continuousRecorder = new MediaRecorder(canvas.captureStream(12), { mimeType });
+    preRollChunks = [];
+    continuousRecorder.ondataavailable = (event) => {
+      if (!event.data || !event.data.size) return;
+      const now = Date.now();
+      preRollChunks.push({ ts: now, data: event.data });
+      preRollChunks = preRollChunks.filter(chunk => now - chunk.ts <= 5000);
+    };
+    continuousRecorder.onstop = () => {
+      continuousRecorder = null;
+    };
+    continuousRecorder.start(500);
+  } catch {
+    continuousRecorder = null;
+  }
+}
+
+function stopContinuousBuffer() {
+  if (continuousRecorder && continuousRecorder.state !== 'inactive') {
+    continuousRecorder.stop();
+  }
+  preRollChunks = [];
+}
+
 function startRecordingClip(canvas, eventId) {
   if (activeRecorder) return;
   try {
+    const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+      ? 'video/webm;codecs=vp9'
+      : 'video/webm';
     const stream = canvas.captureStream(12);
-    const rec = new MediaRecorder(stream, { mimeType: 'video/webm' });
-    const chunks = [];
-    rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    const rec = new MediaRecorder(stream, { mimeType });
+    const preChunks = preRollChunks.map(chunk => chunk.data);
+    const postChunks = [];
+    rec.ondataavailable = (event) => {
+      if (event.data && event.data.size) postChunks.push(event.data);
+    };
     rec.onstop = async () => {
       activeRecorder = null;
       el('recBadge').textContent = config.armed ? 'ARMED' : 'STANDBY';
       el('recBadge').classList.remove('rec');
-      if (chunks.length) {
-        const blob = new Blob(chunks, { type: 'video/webm' });
+      if (preChunks.length || postChunks.length) {
+        const blob = new Blob([...preChunks, ...postChunks], { type: 'video/webm' });
         const buf = await blob.arrayBuffer();
         await window.camSentry.saveClip(eventId, buf);
         loadEvents();
@@ -318,7 +356,7 @@ function startRecordingClip(canvas, eventId) {
     activeRecorder = rec;
     el('recBadge').textContent = 'REC';
     el('recBadge').classList.add('rec');
-    rec.start();
+    rec.start(500);
     setTimeout(() => {
       if (rec.state === 'recording') rec.stop();
     }, 4500);
@@ -480,6 +518,11 @@ el('videoFileInput').addEventListener('change', (e) => {
 el('armToggleBtn').addEventListener('click', async () => {
   config.armed = !config.armed;
   await window.camSentry.saveConfig({ armed: config.armed });
+  if (config.armed) {
+    startContinuousBuffer(el('liveCanvas'));
+  } else {
+    stopContinuousBuffer();
+  }
   syncArmedUi();
 });
 
@@ -609,6 +652,11 @@ el('testAlertsBtn').addEventListener('click', async () => {
 
 window.camSentry.onArmedChanged((armed) => {
   config.armed = armed;
+  if (config.armed) {
+    startContinuousBuffer(el('liveCanvas'));
+  } else {
+    stopContinuousBuffer();
+  }
   syncArmedUi();
 });
 
@@ -630,6 +678,7 @@ window.camSentry.onArmedChanged((armed) => {
   syncArmedUi();
   await populateSources();
   await startSource('sim');
+  if (config.armed) startContinuousBuffer(el('liveCanvas'));
   await loadEvents();
   requestAnimationFrame(renderLoop);
 })();
