@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: file:; media-src 'self' blob: file:;" />
+  <title>CamSentry</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="../../assets/logo.png" alt="CamSentry" class="brand-logo" />
+        <span class="sentry-dot" id="armedDot"></span>
+        <div>
+          <h1 class="brand-title">CamSentry</h1>
+          <span class="brand-sub mono" id="sourceStatus">100% local · Sin nube</span>
+        </div>
+      </div>
+
+      <nav class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="live" id="tabLive">En vivo</button>
+        <button class="tab-btn" data-tab="events" id="tabEvents">
+          Eventos <span class="tab-count" id="eventCount">0</span>
+        </button>
+        <button class="tab-btn" data-tab="alerts" id="tabAlerts">Alertas</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="openDirBtn" class="ctrl-btn">Carpeta</button>
+        <button id="langBtn" class="ctrl-btn">ES</button>
+      </div>
+    </header>
+
+    <!-- Tab 1: Live Surveillance -->
+    <main class="tab-panel active" id="panelLive">
+      <div class="live-grid">
+        <aside class="control-col">
+          <section class="pane">
+            <div class="pane-head">
+              <span class="tele-label" id="lblSource">FUENTE DE VÍDEO</span>
+              <span class="status-tag mono" id="recBadge">STANDBY</span>
+            </div>
+
+            <select id="sourceSelect" class="ctrl-select full-w"></select>
+            <input type="file" id="videoFileInput" accept="video/*" class="hidden" />
+
+            <button id="armToggleBtn" class="arm-btn" aria-pressed="false">Armar vigilancia</button>
+
+            <div class="slider-group">
+              <div class="slider-row">
+                <span class="stat-k" id="lblSens">SENSIBILIDAD</span>
+                <span class="mono" id="valSens">24</span>
+              </div>
+              <input type="range" id="rangeSens" min="8" max="60" value="24" />
+            </div>
+
+            <div class="slider-row">
+              <span class="stat-k" id="lblMinArea">ÁREA MÍNIMA (%)</span>
+              <span class="mono" id="valMinArea">1.8%</span>
+            </div>
+            <input type="range" id="rangeMinArea" min="0.5" max="15" step="0.5" value="1.8" />
+
+            <div class="slider-row">
+              <span class="stat-k" id="lblCooldown">ESPERA ENTRE ALERTAS</span>
+              <span class="mono" id="valCooldown">12s</span>
+            </div>
+            <input type="range" id="rangeCooldown" min="3" max="60" step="1" value="12" />
+          </section>
+
+          <section class="pane">
+            <div class="pane-head">
+              <span class="tele-label" id="lblZones">ZONAS EN PANTALLA</span>
+              <span class="mono text-dim" id="zoneCount">0</span>
+            </div>
+            <p class="pane-sub" id="lblZoneHint">Pulsa un modo y arrastra sobre el vídeo para vigilar solo una puerta o ignorar una ventana.</p>
+            <div class="zone-btn-row">
+              <button class="ctrl-btn ctrl-btn-sm" id="addWatchZoneBtn">+ Vigilar</button>
+              <button class="ctrl-btn ctrl-btn-sm" id="addIgnoreZoneBtn">+ Ignorar</button>
+              <button class="ctrl-btn ctrl-btn-sm" id="clearZonesBtn">Limpiar</button>
+            </div>
+          </section>
+
+          <section class="pane stats-pane">
+            <div class="stat-row">
+              <span class="stat-k" id="lblMotionNow">MOVIMIENTO ACTUAL</span>
+              <span class="mono" id="valMotionNow">0.0%</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-k" id="lblLastEvent">ÚLTIMO EVENTO</span>
+              <span class="mono text-dim" id="valLastEvent">—</span>
+            </div>
+          </section>
+        </aside>
+
+        <section class="pane viewport-pane">
+          <div class="viewport-wrap" id="viewportWrap">
+            <video id="hiddenVideo" autoplay playsinline muted class="hidden"></video>
+            <canvas id="liveCanvas"></canvas>
+            <canvas id="procCanvas" width="64" height="48" class="hidden"></canvas>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Tab 2: Timeline / Events -->
+    <main class="tab-panel" id="panelEvents">
+      <section class="pane full-pane">
+        <div class="pane-head">
+          <div>
+            <h2 class="pane-title" id="lblEventsTitle">Historial de movimiento grabado</h2>
+            <span class="pane-sub" id="lblEventsSub">Capturas PNG y clips WebM guardados 100% en tu equipo</span>
+          </div>
+          <button class="ctrl-btn" id="clearEventsBtn">Limpiar todo</button>
+        </div>
+
+        <div class="events-grid" id="eventsGrid"></div>
+
+        <div class="clip-modal hidden" id="clipModal">
+          <div class="clip-box">
+            <div class="pane-head">
+              <span class="pane-title mono" id="clipModalTitle">Clip</span>
+              <button class="ctrl-btn ctrl-btn-xs" id="closeClipBtn">×</button>
+            </div>
+            <video id="clipPlayer" controls autoplay class="clip-video"></video>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Tab 3: Alerts (Telegram & Discord) -->
+    <main class="tab-panel" id="panelAlerts">
+      <div class="alerts-grid">
+        <section class="pane">
+          <div class="pane-head">
+            <div>
+              <h2 class="pane-title">Telegram Bot</h2>
+              <span class="pane-sub" id="lblTgSub">Recibe foto instantánea en tu móvil cuando haya movimiento</span>
+            </div>
+          </div>
+          <div class="field-col">
+            <label class="stat-k">BOT TOKEN</label>
+            <input type="password" id="tgTokenInput" class="ctrl-input mono" placeholder="123456:ABC-DEF..." />
+            <label class="stat-k">CHAT ID</label>
+            <input type="text" id="tgChatInput" class="ctrl-input mono" placeholder="987654321" />
+          </div>
+        </section>
+
+        <section class="pane">
+          <div class="pane-head">
+            <div>
+              <h2 class="pane-title">Discord Webhook</h2>
+              <span class="pane-sub" id="lblDcSub">Envía captura y hora exacta a tu canal privado de Discord</span>
+            </div>
+          </div>
+          <div class="field-col">
+            <label class="stat-k">WEBHOOK URL</label>
+            <input type="password" id="dcWebhookInput" class="ctrl-input mono" placeholder="https://discord.com/api/webhooks/..." />
+            <div class="alert-actions">
+              <button class="ctrl-btn ctrl-btn-accent" id="saveAlertsBtn">Guardar</button>
+              <button class="ctrl-btn" id="testAlertsBtn">Enviar alerta de prueba</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
